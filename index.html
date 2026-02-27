@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <!-- Optimisation pour mobile -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pizzeria Tycoon">
+
+<!-- Icône de l'application (Lien vers une image de pizza) -->
+<link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com">
+<link rel="icon" href="https://cdn-icons-png.flaticon.com">
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pizzeria Tycoon - Édition Événements</title>
+    <style>
+        :root {
+            --crust: #e6b37a; --tomato: #e74c3c; --cheese: #f1c40f;
+            --pepperoni: #c0392b; --mushroom: #bdc3c7;
+            --bg-color: #f4f1ea; --panel-color: #ffffff;
+        }
+        body { font-family: 'Segoe UI', sans-serif; background-color: var(--bg-color); transition: background 0.5s; display: flex; flex-direction: column; align-items: center; padding: 10px; color: #444; }
+        .top-bar { display: flex; gap: 20px; width: 100%; max-width: 900px; margin-bottom: 15px; }
+        .stat-card { background: white; padding: 10px 20px; border-radius: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); flex: 1; text-align: center; position: relative; }
+        .xp-container { width: 100%; background: #ddd; height: 8px; border-radius: 5px; margin-top: 5px; overflow: hidden; }
+        #xp-bar { width: 0%; height: 100%; background: #4caf50; transition: width 0.3s; }
+        .main-layout { display: flex; gap: 20px; max-width: 950px; width: 100%; }
+        .game-container { flex: 2; background: var(--panel-color); padding: 20px; border-radius: 20px; box-shadow: 0 10px 20px rgba(0,0,0,0.1); transition: background 0.5s; position: relative; }
+        .shop-container { flex: 1; background: #fff; padding: 20px; border-radius: 20px; border: 2px solid #eee; }
+        #pizza-area { position: relative; width: 220px; height: 220px; background: rgba(0,0,0,0.03); border-radius: 50%; margin: 10px auto; display: flex; align-items: center; justify-content: center; border: 4px dashed #ccc; }
+        .crust { width: 200px; height: 200px; background: var(--crust); border-radius: 50%; position: relative; }
+        .ingredient-dot { position: absolute; width: 18px; height: 18px; border-radius: 50%; transform: translate(-50%, -50%); border: 1px solid rgba(0,0,0,0.1); }
+        .order-card { background: #fff8e1; padding: 10px; border-radius: 10px; border-left: 6px solid #ffb300; margin-bottom: 10px; font-weight: bold; position: relative; overflow: hidden; }
+        .event-banner { position: absolute; top: 0; right: 0; background: #e74c3c; color: white; padding: 2px 10px; font-size: 0.7rem; transform: rotate(5deg); display: none; }
+        .btn-group { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+        button { padding: 8px; border: none; border-radius: 8px; cursor: pointer; font-weight: 700; transition: 0.2s; }
+        button:disabled { opacity: 0.2; }
+        .btn-action { background: #795548; color: white; width: 100%; margin-bottom: 5px; }
+        .btn-ing { background: #fdfdfd; border: 1px solid #ddd; }
+        .btn-serve { background: #2ecc71; color: white; width: 100%; font-size: 1.1rem; }
+        .shop-item { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; font-size: 0.8rem; border-bottom: 1px solid #f9f9f9; }
+        .btn-buy { background: #ff9800; color: white; padding: 4px 8px; }
+        .oven-container { width: 100%; background: #eee; height: 6px; display: none; margin-bottom: 10px; border-radius: 3px; overflow: hidden; }
+        #oven-progress { width: 0%; height: 100%; background: #ff5722; transition: width linear; }
+        #feedback { text-align: center; font-weight: bold; color: #ff5722; height: 18px; margin-bottom: 5px; font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+
+    <div class="top-bar">
+        <div class="stat-card">💰 <span id="money">0</span>$</div>
+        <div class="stat-card">⭐ Niv. <span id="level">1</span> <div class="xp-container"><div id="xp-bar"></div></div></div>
+    </div>
+
+    <div class="main-layout">
+        <div class="game-container" id="kitchen">
+            <div class="order-card">
+                <div id="event-tag" class="event-banner">VIP</div>
+                <span id="client-type">Client:</span> <span id="current-order">...</span>
+            </div>
+            <div id="pizza-area"><div id="visual-crust" class="crust" style="display: none;"></div></div>
+            <div id="feedback"></div>
+            
+            <button id="btn-dough" class="btn-action" onclick="makeDough()">1. ÉTALER LA PÂTE</button>
+            <div class="btn-group">
+                <button class="btn-ing" onclick="addIngredient('Tomate', '--tomato')">🍅 Tomate</button>
+                <button class="btn-ing" onclick="addIngredient('Fromage', '--cheese')">🧀 Fromage</button>
+                <button id="btn-pepperoni" class="btn-ing" onclick="addIngredient('Pepperoni', '--pepperoni')" style="display:none">🥩 Pepperoni</button>
+                <button id="btn-mushroom" class="btn-ing" onclick="addIngredient('Champignons', '--mushroom')" style="display:none">🍄 Champis</button>
+            </div>
+            <div class="oven-container" id="oven-ui"><div id="oven-progress"></div></div>
+            <button id="btn-cook" class="btn-action" onclick="cookPizza()" disabled>2. CUIRE</button>
+            <button id="btn-serve" class="btn-serve" onclick="servePizza()" disabled>3. SERVIR</button>
+        </div>
+
+        <div class="shop-container">
+            <h3 style="margin:0">🏪 Boutique</h3>
+            <div class="shop-item"><span>🥩 Pepperoni</span><button id="buy-pep" class="btn-buy" onclick="buy('pep', 40)">40$</button></div>
+            <div class="shop-item"><span>🍄 Champignons</span><button id="buy-mush" class="btn-buy" onclick="buy('mush', 80)">80$</button></div>
+            <div class="shop-item"><span>⚡ Four Turbo</span><button id="buy-oven" class="btn-buy" onclick="buy('oven', 150)">150$</button></div>
+            <div class="shop-item"><span>🎨 Plan Marbre</span><button id="buy-deco1" class="btn-buy" onclick="buy('deco1', 100)">100$</button></div>
+            <p style="font-size: 0.75rem; color: #999; margin-top:10px;">Bonus Niv: +<span id="multiplier">0</span>$</p>
+        </div>
+    </div>
+
+    <script>
+        let gameData = { money: 0, xp: 0, level: 1, nextLevelXp: 3, cookTime: 3000, multiplier: 0, unlocked: ["Tomate", "Fromage"], deco: [] };
+        let currentPizza = [], targetOrder = [], state = "WAITING", currentEvent = "NORMAL";
+
+        function save() { localStorage.setItem('pizzeria_tycoon_vFinal', JSON.stringify(gameData)); }
+        function load() {
+            const s = localStorage.getItem('pizzeria_tycoon_vFinal');
+            if(s) {
+                gameData = JSON.parse(s);
+                if(gameData.unlocked.includes("Pepperoni")) { document.getElementById('btn-pepperoni').style.display='block'; document.getElementById('buy-pep').disabled=true; }
+                if(gameData.unlocked.includes("Champignons")) { document.getElementById('btn-mushroom').style.display='block'; document.getElementById('buy-mush').disabled=true; }
+                if(gameData.cookTime < 3000) document.getElementById('buy-oven').disabled=true;
+                if(gameData.deco.includes('deco1')) document.getElementById('kitchen').style.background="#e0e0e0";
+                updateUI();
+            }
+        }
+
+        function generateOrder() {
+            let rand = Math.random();
+            currentEvent = "NORMAL";
+            document.getElementById('event-tag').style.display = "none";
+            document.getElementById('client-type').innerText = "Client:";
+
+            if(rand > 0.85) {
+                currentEvent = "VIP";
+                document.getElementById('event-tag').innerText = "👑 VIP";
+                document.getElementById('event-tag').style.display = "block";
+                document.getElementById('event-tag').style.background = "#f1c40f";
+            } else if(rand > 0.75) {
+                currentEvent = "CRITIQUE";
+                document.getElementById('event-tag').innerText = "📝 CRITIQUE";
+                document.getElementById('event-tag').style.display = "block";
+                document.getElementById('event-tag').style.background = "#9b59b6";
+            }
+
+            let nb = Math.floor(Math.random() * 2) + 1;
+            targetOrder = [...new Set(Array.from({length: nb+1}, () => gameData.unlocked[Math.floor(Math.random() * gameData.unlocked.length)]))];
+            document.getElementById('current-order').innerText = targetOrder.join(" + ");
+        }
+
+        function makeDough() {
+            state="TOPPING"; currentPizza=[];
+            const c=document.getElementById('visual-crust');
+            c.style.display='block'; c.innerHTML=''; c.style.filter="none";
+            document.getElementById('btn-dough').disabled=true; document.getElementById('btn-cook').disabled=false;
+            document.getElementById('feedback').innerText="";
+        }
+
+        function addIngredient(n, c) {
+            if(state!=="TOPPING") return;
+            currentPizza.push(n);
+            const d=document.createElement('div'); d.className='ingredient-dot'; d.style.backgroundColor=`var(${c})`;
+            d.style.left=Math.random()*70+15+"%"; d.style.top=Math.random()*70+15+"%";
+            document.getElementById('visual-crust').appendChild(d);
+        }
+
+        function cookPizza() {
+            state="COOKING"; document.getElementById('btn-cook').disabled=true;
+            document.getElementById('oven-ui').style.display='block';
+            const b=document.getElementById('oven-progress'); b.style.transition='none'; b.style.width='0%';
+            setTimeout(() => { b.style.transition=`width ${gameData.cookTime}ms linear`; b.style.width='100%'; }, 50);
+            setTimeout(() => { state="READY"; document.getElementById('btn-serve').disabled=false; document.getElementById('visual-crust').style.filter="brightness(0.85)"; }, gameData.cookTime+100);
+        }
+
+        function servePizza() {
+            const isPerfect = targetOrder.every(i => currentPizza.includes(i)) && new Set(currentPizza).size === targetOrder.length;
+            let gain = (isPerfect ? 25 : 10) + gameData.multiplier;
+            let xpGain = isPerfect ? 1 : 0;
+
+            if(currentEvent === "VIP" && isPerfect) gain *= 3;
+            if(currentEvent === "CRITIQUE" && isPerfect) xpGain = 3;
+
+            gameData.money += gain; gameData.xp += xpGain;
+            if(gameData.xp >= gameData.nextLevelXp) levelUp();
+
+            document.getElementById('feedback').innerText = isPerfect ? `SUCCÈS ! +${gain}$` : `BOF... +${gain}$`;
+            save(); updateUI();
+            document.getElementById('btn-serve').disabled=true;
+            setTimeout(() => { state="WAITING"; document.getElementById('visual-crust').style.display='none'; document.getElementById('btn-dough').disabled=false; document.getElementById('oven-ui').style.display='none'; generateOrder(); }, 1500);
+        }
+
+        function buy(item, price) {
+            if(gameData.money >= price) {
+                gameData.money -= price;
+                if(item==='pep') { gameData.unlocked.push("Pepperoni"); document.getElementById('btn-pepperoni').style.display='block'; document.getElementById('buy-pep').disabled=true; }
+                if(item==='mush') { gameData.unlocked.push("Champignons"); document.getElementById('btn-mushroom').style.display='block'; document.getElementById('buy-mush').disabled=true; }
+                if(item==='oven') { gameData.cookTime=800; document.getElementById('buy-oven').disabled=true; }
+                if(item==='deco1') { gameData.deco.push('deco1'); document.getElementById('kitchen').style.background="#e0e0e0"; document.getElementById('buy-deco1').disabled=true; }
+                save(); updateUI();
+            }
+        }
+
+        function levelUp() { gameData.level++; gameData.xp=0; gameData.nextLevelXp+=2; gameData.multiplier+=5; alert("NIVEAU SUPÉRIEUR !"); }
+        function updateUI() { document.getElementById('money').innerText=gameData.money; document.getElementById('level').innerText=gameData.level; document.getElementById('multiplier').innerText=gameData.multiplier; document.getElementById('xp-bar').style.width=(gameData.xp/gameData.nextLevelXp*100)+"%"; }
+
+        load(); generateOrder();
+    </script>
+</body>
+</html>
